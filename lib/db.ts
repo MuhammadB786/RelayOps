@@ -34,7 +34,10 @@ export function toPostgres(query: string, changes?: number): string {
 
 export class Statement {
   readonly params: unknown[] = [];
-  constructor(readonly query: string) {}
+  readonly query: string;
+  constructor(query: string) {
+    this.query = query;
+  }
   bind(...params: unknown[]) {
     const s = new Statement(this.query);
     s.params.push(...params.map((p) => (p === undefined ? null : p)));
