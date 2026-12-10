@@ -79,7 +79,7 @@ Environment variables:
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | all | `https://<project-ref>.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | all | the project's publishable key |
-| `DATABASE_URL` | server only | `postgresql://relayops_app.<project-ref>:<password>@<pooler-host>:6543/postgres` |
+| `DATABASE_URL` | server only | `postgresql://relayops_app.<project-ref>:<password>@<pooler-host>:6543/postgres` (pooler host from Supabase → Connect → Transaction pooler) |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | server only, optional | enables **Draft with AI** |
 
 Database setup: run the files in `supabase/migrations/` in order (Supabase SQL editor or `supabase db push`), then set the `relayops_app` password with `alter role relayops_app password '...'`. In Supabase Auth, enable the GitHub provider (callback `https://<project-ref>.supabase.co/auth/v1/callback`) and add your site URL and `<site>/auth/callback` to the redirect allow list.
