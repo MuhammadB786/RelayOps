@@ -8,7 +8,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="RelayOps: maintenance work orders and condition alerts">
 <meta property="og:description" content="From sensor alert to verified repair, with a live remaining-life model.">
-<meta property="og:image" content="share.jpg">
+<meta property="og:image" content="https://relayops-site-psi.vercel.app/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#f5f7f5">
@@ -85,7 +85,7 @@
       <div class="hero__c">
         <a class="pill" href="#score"><span>Remaining-life model is live</span><span class="muted">Score a real engine</span></a>
         <h1 id="hero-h">Maintenance software for equipment teams</h1>
-        <p class="hero__lead">RelayOps turns a sensor alert into a work order, a documented repair and a sign-off. Jobs move through 4 states, and only a manager can close one.</p>
+        <p class="hero__lead">RelayOps turns a sensor alert into a work order, a documented repair and a sign-off. Jobs move through 4 states, and only a manager or owner can close one.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="https://relayops-muhammad.sweetmo786.chatgpt.site/">Open RelayOps<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="#score">Score a live engine</a>
@@ -163,7 +163,7 @@
         <article class="card card--row card--open span-4">
           <span class="step-num">3</span>
           <h3>Manager verification</h3>
-          <p>A job closes only when a manager signs it off.</p>
+          <p>A job closes only when a manager or owner signs it off.</p>
           <div class="panel">
             <div class="stage"><div class="ui mini mini--verify">
               <div class="mini__head"><b>Awaiting verification</b><span class="chip chip--warn">1 job</span></div>
@@ -226,13 +226,13 @@
             <label><input type="radio" name="engine" value="2"><span><b>Engine 34</b><small>203 cycles flown</small></span></label>
           </fieldset>
           <div class="btn-row">
-            <button class="btn btn--secondary" type="button" id="score-btn">Score this engine</button>
+            <button class="btn btn--secondary" type="button" id="score-btn" disabled>Score this engine</button>
             <a class="link" href="https://relayops-ml.vercel.app/docs">Read the API docs</a>
           </div>
         </div>
         <div class="span-6 start-7">
-          <div class="ui result" aria-live="polite">
-            <div class="result__head"><b id="r-asset">FD001 engine 12</b><span class="muted">Health index by cycle</span><span class="sp"></span><span class="mono muted" id="r-meta">model 0.3.0</span></div>
+          <div class="ui result">
+            <div class="result__head"><b id="r-asset">FD001 engine 12</b><span class="muted">Health index by cycle, last point scored</span><span class="sp"></span><span class="mono muted" id="r-meta">model 0.3.0</span></div>
             <svg class="result__spark" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Health index of the engine at every recorded cycle, with the watch line at 70 and the critical line at 50">
               <rect class="band band--watch" x="0" y="48" width="600" height="32"/><rect class="band band--crit" x="0" y="80" width="600" height="80"/>
               <path id="r-trace" d=""/>
@@ -244,7 +244,7 @@
               <div><dt>Alert level</dt><dd><span class="chip chip--ok" id="r-alert">None</span></dd></div>
             </dl>
             <div class="result__bar"><i id="r-bar" style="--v:.743"></i></div>
-            <p class="t-small muted" id="r-status">Pre-scored result. Press Score this engine to run it live.</p>
+            <p class="t-small muted" id="r-status" aria-live="polite">Pre-scored result. Press Score this engine to run it live.</p>
           </div>
         </div>
       </div>
@@ -256,7 +256,7 @@
       <div class="grid grid--top">
         <div class="span-5 stack-5">
           <h2 id="results-h">Model results, as measured. <span class="muted">Beside the numbers that beat them.</span></h2>
-          <p class="muted">All figures come from the held-out NASA C-MAPSS FD001 test set and are reproduced by the repository's own scripts. The alert rule was frozen on validation data before the test run.</p>
+          <p class="muted">Figures come from the held-out NASA C-MAPSS FD001 test set, except the lead time, which is from validation engines. The alert rule was frozen before the test run.</p>
           <a class="link" href="https://github.com/MuhammadB786/relayops-intelligence">Read the case study</a>
         </div>
         <figure class="span-6 start-7 bars" role="img" aria-label="Remaining-life error in cycles, lower is better: DCNN 12.61, LSTM 16.10, CNN 18.45, RelayOps 19.61, SVR 20.96">
@@ -269,9 +269,9 @@
         </figure>
       </div>
       <div class="grid stats-row" data-moment="counter-rolls">
-        <div class="stat span-3"><p class="t-stat">99.4%</p><p class="t-small muted">of pre-failure cycles caught by the health-below-50 alert rule</p></div>
+        <div class="stat span-3"><p class="t-stat">99.4%</p><p class="t-small muted">of cycles in the last 30 before failure caught by the health-below-50 rule</p></div>
         <div class="stat span-3"><p class="t-stat">16.5%</p><p class="t-small muted">precision of that rule, about five false alarms for each true one</p></div>
-        <div class="stat span-3"><p class="t-stat">140</p><p class="t-small muted">cycles of median warning from the anomaly detector at 16% false alarms</p></div>
+        <div class="stat span-3"><p class="t-stat">140</p><p class="t-small muted">cycles of median warning on validation engines, at a 16% false-alarm rate</p></div>
         <div class="stat span-3"><p class="t-stat">967</p><p class="t-small muted">NASA asymmetric score, where the published CNN scores 1,287</p></div>
       </div>
     </div>
@@ -290,7 +290,7 @@
         </div>
         <div class="span-6 start-7 faq">
           <div class="faq__item"><h3>Who is RelayOps for?</h3><p>Small teams that maintain pumps, compressors, conveyors and air handlers.</p></div>
-          <div class="faq__item"><h3>How do I get into the app?</h3><p>Sign in with ChatGPT. The workspace owner grants access and sets your role.</p></div>
+          <div class="faq__item"><h3>How do I get into the app?</h3><p>It is invite only. The owner adds you, then you sign in with ChatGPT.</p></div>
           <div class="faq__item"><h3>Does it predict when equipment will fail?</h3><p>Not yet. App alerts are threshold rules. The remaining-life model above is not wired into the app.</p></div>
           <div class="faq__item"><h3>Where is my data kept?</h3><p>In a SQL database scoped to your workspace. Membership is checked on every read and write.</p></div>
           <div class="faq__item"><h3>Can I export my records?</h3><p>Yes. Reports export to CSV and the workspace downloads as JSON.</p></div>
@@ -306,7 +306,7 @@
     <div class="closing__cta close--type">
       <div class="section-head">
         <h2 id="close-h">Run your next repair in RelayOps</h2>
-        <p class="t-small muted">Sign in with ChatGPT. The workspace owner sets your role.</p>
+        <p class="t-small muted">Invite only. Sign in with ChatGPT once the owner has added you.</p>
       </div>
       <a class="btn btn--primary btn--xl btn--wide" href="https://relayops-muhammad.sweetmo786.chatgpt.site/">Open RelayOps<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>

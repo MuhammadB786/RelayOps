@@ -41,12 +41,16 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(e.request),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const r = await res.json();
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = typeof r.detail === 'string' ? r.detail : `HTTP ${res.status}`;
+        show(e, e.expected, `The API refused the request (${detail}). Showing the pre-scored result for the same input.`);
+        return;
+      }
       const t = new Date(r.scored_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      show(e, r, `Scored live by the API at ${t}.`);
-    } catch (err) {
-      show(e, e.expected, `The API did not answer (${err.message}), so this is the pre-scored result for the same input.`);
+      show(e, r, `Scored live by the API at ${t}. Earlier points were scored by the same model.`);
+    } catch {
+      show(e, e.expected, 'The API could not be reached. Showing the pre-scored result for the same input.');
     } finally {
       btn.disabled = false;
       card.classList.remove('is-busy');
@@ -61,5 +65,8 @@
       show(engines[current], engines[current].expected, 'Pre-scored result. Press Score this engine to run it live.');
     }));
     btn.addEventListener('click', score);
+    btn.disabled = false;
+  }).catch(() => {
+    $('r-status').textContent = 'The engine data did not load. Reload the page to try again.';
   });
 })();
