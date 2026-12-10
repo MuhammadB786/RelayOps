@@ -122,3 +122,4 @@
 
 #score-btn:disabled { opacity: .6; cursor: progress; }
 @media (max-width: 639px) { .result__head > .muted { display: none; } }
+@media (max-width: 1099px) { .nav__actions > .nav__link { display: none; } }
