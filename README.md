@@ -31,6 +31,10 @@ The model lab presents a synthetic-data benchmark, not a validated production fa
 
 </details>
 
+## Product website
+
+`site/` is the public product page: plain HTML, CSS and JS with no build step, deployed to Vercel with `site` as the root directory. Its live demo posts real NASA C-MAPSS engine windows to the [RelayOps ML API](https://relayops-ml.vercel.app/docs) through a same-origin rewrite in `site/vercel.json`. `site/engines.json` holds those windows and the pre-scored results shown when the API does not answer. The layout uses a trimmed copy of the MIT-licensed taste-skill kit in `site/assets`.
+
 ## What is implemented
 
 - Shared SQL-backed workspaces and authenticated identity through the private Sites host.

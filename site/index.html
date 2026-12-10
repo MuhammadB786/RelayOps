@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RelayOps: maintenance work orders and condition alerts</title>
+<meta name="description" content="RelayOps turns an equipment alert into an assigned work order, a documented repair and a manager-verified close-out. Includes a live remaining-life model you can try.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RelayOps: maintenance work orders and condition alerts">
+<meta property="og:description" content="From sensor alert to verified repair, with a live remaining-life model.">
+<meta property="og:image" content="https://relayops-site-psi.vercel.app/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f5f7f5">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f5f7f5; --p-surface: #e7efeb; --p-ink: #183b35; --p-muted: #43554e;
+  --p-accent: #087f70; --p-accent-ink: #f5f7f5; --p-action: #087f70; --p-action-ink: #f5f7f5;
+  --p-inv-bg: #183b35; --p-inv-surface: #274741; --p-inv-ink: #f5f7f5; --p-inv-muted: #a9b6b2;
+  --p-inv-accent: #f5f7f5; --p-inv-accent-ink: #183b35; --p-inv-action: #f5f7f5; --p-inv-action-ink: #183b35;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.028em;
+  --display-tracking-xl: -0.036em;
+  --display-stretch: 96%;
+  --ly-scale: 1.04;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/counter-rolls/moment.js">
+<link rel="stylesheet" href="assets/moments/counter-rolls/moment.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<!-- type: software (site-kind software)
+     deal: hero centred, nav nav-centre, close close-type, footer footer-dark, rhythm space, buttons solid,
+     mark: the client's own R tile (replaces the dealt "initial"), grounds: sage lit ground behind the hero window only,
+     palette: the client's own colours through start.mjs brand (the dealt card-pastels pink clashed with the green logo),
+     type: instrument (Instrument Sans + DM Mono)
+     moments: counter-rolls in #results; hero window loop (data-ly-steps)
+     plan: hero 1 / workflow 1 / product 2 / score 1 / results 1 / faq 1 / closing 1 -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#workflow">Skip to content</a>
+    <a class="nav__logo" href="#top"><img class="logo-tile" src="favicon.svg" alt="" width="24" height="24">RelayOps</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#workflow">Workflow</a></div>
+      <div class="nav__item"><a class="nav__link" href="#product">Product</a></div>
+      <div class="nav__item"><a class="nav__link" href="#score">Live model</a></div>
+      <div class="nav__item"><a class="nav__link" href="#results">Results</a></div>
+      <div class="nav__item"><a class="nav__link" href="#questions">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="https://github.com/MuhammadB786/RelayOps">Source</a>
+      <a class="btn btn--primary" href="https://relayops-muhammad.sweetmo786.chatgpt.site/">Open RelayOps</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#score"><span>Remaining-life model is live</span><span class="muted">Score a real engine</span></a>
+        <h1 id="hero-h">Maintenance software for equipment teams</h1>
+        <p class="hero__lead">RelayOps turns a sensor alert into a work order, a documented repair and a sign-off. Jobs move through 4 states, and only a manager or owner can close one.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="https://relayops-muhammad.sweetmo786.chatgpt.site/">Open RelayOps<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#score">Score a live engine</a>
+        </div>
+      </div>
+      <div class="hero__window" role="img" aria-label="RelayOps work order for pump P-101 moving from Open to Done after a temperature alert">
+        <div class="ly-piece rw" aria-hidden="true">
+          <div class="rw__bar"><span class="rw__dots"><i></i><i></i><i></i></span><span>Montclair Ops <i>/</i> Work orders <i>/</i> <b>Inspect pump temperature excursion</b></span><span class="sp"></span><span class="rw__sync">Synced</span></div>
+          <div class="rw__body">
+            <ul class="rw__list">
+              <li class="is-on"><b>Inspect pump temperature excursion</b><span>Centrifugal pump P-101</span><em class="chip chip--crit">Critical</em></li>
+              <li><b>Inspect compressor drive belt</b><span>Air compressor C-204</span><em class="chip">Medium</em></li>
+              <li><b>Lubricate conveyor bearings</b><span>Conveyor CV-03</span><em class="chip">Medium</em></li>
+              <li><b>Replace filter set</b><span>Air handler AHU-01</span><em class="chip">Low</em></li>
+            </ul>
+            <div class="rw__open" data-ly-steps="1100">
+              <div class="rw__alert"><span class="dot"></span>Temperature 104 °C on P-101, upper limit 80 °C</div>
+              <ol class="rw__flow">
+                <li class="is-done">Open</li>
+                <li class="is-done" data-step>In progress</li>
+                <li class="is-done" data-step>Awaiting verification</li>
+                <li class="is-done" data-step>Done</li>
+              </ol>
+              <ul class="rw__checks">
+                <li class="is-done">Isolate and lock out the pump</li>
+                <li class="is-done" data-step>Replace mechanical seal, photo attached</li>
+                <li class="is-done" data-step>Run 20 minutes, reading back at 61 °C</li>
+              </ul>
+              <div class="rw__verify" data-step><span>Verified by M. Mustafa, manager</span><span class="mono">2.5 h labour · 1 photo</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="workflow" aria-labelledby="workflow-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="workflow-h">From alert to verified repair in 3 steps. <span class="muted">Each one leaves a record.</span></h2>
+      </div>
+      <div class="grid steps">
+        <article class="card card--row card--open span-4">
+          <span class="step-num">1</span>
+          <h3>Condition alerts</h3>
+          <p>Temperature and vibration rules mark a reading critical, stale or offline and name the limit.</p>
+          <div class="panel">
+            <div class="stage"><div class="ui mini mini--signal" data-ui-loop>
+              <div class="mini__row"><span><b>Centrifugal pump P-101</b><small>Temperature · simulated</small></span><span class="num">104 °C</span><em class="chip chip--crit">Critical</em></div>
+              <div class="mini__row"><span><b>Air compressor C-204</b><small>Vibration</small></span><span class="num">6 mm/s</span><em class="chip chip--ok">Normal</em></div>
+              <div class="mini__row"><span><b>Conveyor CV-03</b><small>Temperature</small></span><span class="num">58 °C</span><em class="chip chip--ok">Normal</em></div>
+              <div class="mini__row"><span><b>Air handler AHU-01</b><small>Vibration</small></span><span class="num">No data 2 h</span><em class="chip chip--warn">Stale</em></div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <span class="step-num">2</span>
+          <h3>Work order checklists</h3>
+          <p>Technicians log hours, cost and photos. Open boxes block the next state.</p>
+          <div class="panel">
+            <div class="stage"><div class="ui mini">
+              <div class="ui ui-panel ui-checks" data-ui="checklist">
+                <div class="ui-checks__head"><div class="ui-title">Pump P-101 repair</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>2 of 4</div></div>
+                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.5"></i></div>
+                <ul class="ui-checks__list">
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Lock out the pump</span></li>
+                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Replace the seal</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Test run, 20 minutes</span></li>
+                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">Attach a photo</span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <span class="step-num">3</span>
+          <h3>Manager verification</h3>
+          <p>A job closes only when a manager or owner signs it off.</p>
+          <div class="panel">
+            <div class="stage"><div class="ui mini mini--verify">
+              <div class="mini__head"><b>Awaiting verification</b><span class="chip chip--warn">1 job</span></div>
+              <div class="mini__card">
+                <b>Inspect pump temperature excursion</b>
+                <small>3 of 3 checks · 2.5 h labour · 1 photo</small>
+                <div class="mini__acts"><span class="mini__btn">Verify and close</span><span class="mini__btn mini__btn--ghost">Send back</span></div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section g2" id="product" aria-labelledby="product-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="product-h">One workspace for the whole team. <span class="muted">Four roles, checked on every change.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Operations overview</h3>
+            <p>Overdue jobs, critical readings and work awaiting sign-off on one screen.</p>
+            <div class="panel shot"><img class="frame__img" src="img/overview.webp" alt="RelayOps operations overview with an attention queue, fleet status and open work orders" width="1200" height="1262" loading="lazy"></div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Work order list</h3>
+            <p>Priority, owner, due date and status, with comments, files and history.</p>
+            <div class="panel shot"><img class="frame__img" src="img/work-orders.webp" alt="RelayOps work order list with priorities, assignees, due dates and status" width="1200" height="833" loading="lazy"></div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Equipment register</h3>
+          <p>Location, criticality and open tasks per asset, with a printable QR label.</p>
+          <div class="panel shot"><img class="frame__img" src="img/assets.webp" alt="RelayOps equipment register listing pumps, compressors and conveyors with status" width="1200" height="833" loading="lazy"></div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Cost and labour reports</h3>
+          <p>Recorded cost and hours from verified repairs, exported to CSV.</p>
+          <div class="panel shot"><img class="frame__img" src="img/reports.webp" alt="RelayOps maintenance report with verified repairs, recorded costs and labour hours" width="1200" height="935" loading="lazy"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="score" style="--hm: 2" aria-labelledby="score-h">
+    <div class="wrap">
+      <div class="grid grid--top score">
+        <div class="span-5 stack-5">
+          <h2 id="score-h">Predict remaining life from sensor history</h2>
+          <p class="t-lead muted">Pick a jet engine from NASA's C-MAPSS test set. Its last 30 cycles of 21 sensors go to the RelayOps ML API.</p>
+          <fieldset class="engines">
+            <legend class="t-label muted">Engine</legend>
+            <label><input type="radio" name="engine" value="0" checked><span><b>Engine 12</b><small>217 cycles flown</small></span></label>
+            <label><input type="radio" name="engine" value="1"><span><b>Engine 19</b><small>135 cycles flown</small></span></label>
+            <label><input type="radio" name="engine" value="2"><span><b>Engine 34</b><small>203 cycles flown</small></span></label>
+          </fieldset>
+          <div class="btn-row">
+            <button class="btn btn--secondary" type="button" id="score-btn" disabled>Score this engine</button>
+            <a class="link" href="https://relayops-ml.vercel.app/docs">Read the API docs</a>
+          </div>
+        </div>
+        <div class="span-6 start-7">
+          <div class="ui result">
+            <div class="result__head"><b id="r-asset">FD001 engine 12</b><span class="muted">Health index by cycle, last point scored</span><span class="sp"></span><span class="mono muted" id="r-meta">model 0.3.0</span></div>
+            <svg class="result__spark" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label="Health index of the engine at every recorded cycle, with the watch line at 70 and the critical line at 50">
+              <rect class="band band--watch" x="0" y="48" width="600" height="32"/><rect class="band band--crit" x="0" y="80" width="600" height="80"/>
+              <path id="r-trace" d=""/>
+            </svg>
+            <dl class="result__grid">
+              <div><dt>Predicted remaining life</dt><dd><span id="r-rul">114</span> <small>cycles</small></dd></div>
+              <div><dt>Actual remaining life</dt><dd><span id="r-true">124</span> <small>cycles</small></dd></div>
+              <div><dt>Health index</dt><dd><span id="r-health">74.3</span> <small>of 100</small></dd></div>
+              <div><dt>Alert level</dt><dd><span class="chip chip--ok" id="r-alert">None</span></dd></div>
+            </dl>
+            <div class="result__bar"><i id="r-bar" style="--v:.743"></i></div>
+            <p class="t-small muted" id="r-status" aria-live="polite">Pre-scored result. Press Score this engine to run it live.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="results" aria-labelledby="results-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="results-h">Model results, as measured. <span class="muted">Beside the numbers that beat them.</span></h2>
+          <p class="muted">Figures come from the held-out NASA C-MAPSS FD001 test set, except the lead time, which is from validation engines. The alert rule was frozen before the test run.</p>
+          <a class="link" href="https://github.com/MuhammadB786/relayops-intelligence">Read the case study</a>
+        </div>
+        <figure class="span-6 start-7 bars" role="img" aria-label="Remaining-life error in cycles, lower is better: DCNN 12.61, LSTM 16.10, CNN 18.45, RelayOps 19.61, SVR 20.96">
+          <p class="t-label muted">Remaining-life error, RMSE in cycles (lower is better)</p>
+          <div class="bar" style="--v:.6015"><span>DCNN</span><i></i><b>12.61</b></div>
+          <div class="bar" style="--v:.7679"><span>LSTM</span><i></i><b>16.10</b></div>
+          <div class="bar" style="--v:.8801"><span>CNN</span><i></i><b>18.45</b></div>
+          <div class="bar bar--us" style="--v:.9354"><span>RelayOps</span><i></i><b>19.61</b></div>
+          <div class="bar" style="--v:1"><span>SVR</span><i></i><b>20.96</b></div>
+        </figure>
+      </div>
+      <div class="grid stats-row" data-moment="counter-rolls">
+        <div class="stat span-3"><p class="t-stat">99.4%</p><p class="t-small muted">of cycles in the last 30 before failure caught by the health-below-50 rule</p></div>
+        <div class="stat span-3"><p class="t-stat">16.5%</p><p class="t-small muted">precision of that rule, about five false alarms for each true one</p></div>
+        <div class="stat span-3"><p class="t-stat">140</p><p class="t-small muted">cycles of median warning on validation engines, at a 16% false-alarm rate</p></div>
+        <div class="stat span-3"><p class="t-stat">967</p><p class="t-small muted">NASA asymmetric score, where the published CNN scores 1,287</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="questions" aria-labelledby="questions-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="questions-h">Questions</h2>
+          <p class="muted">Access, data and what the model can do.</p>
+          <div class="ui tag" role="img" aria-label="RelayOps QR equipment label for centrifugal pump P-101">
+            <svg class="tag__qr" viewBox="0 0 33 33" aria-hidden="true"><path d="M0,0H1V1H0zM1,0H2V1H1zM2,0H3V1H2zM3,0H4V1H3zM4,0H5V1H4zM5,0H6V1H5zM6,0H7V1H6zM10,0H11V1H10zM11,0H12V1H11zM13,0H14V1H13zM16,0H17V1H16zM17,0H18V1H17zM18,0H19V1H18zM19,0H20V1H19zM20,0H21V1H20zM23,0H24V1H23zM26,0H27V1H26zM27,0H28V1H27zM28,0H29V1H28zM29,0H30V1H29zM30,0H31V1H30zM31,0H32V1H31zM32,0H33V1H32zM0,1H1V2H0zM6,1H7V2H6zM9,1H10V2H9zM12,1H13V2H12zM13,1H14V2H13zM14,1H15V2H14zM15,1H16V2H15zM16,1H17V2H16zM17,1H18V2H17zM20,1H21V2H20zM22,1H23V2H22zM26,1H27V2H26zM32,1H33V2H32zM0,2H1V3H0zM2,2H3V3H2zM3,2H4V3H3zM4,2H5V3H4zM6,2H7V3H6zM8,2H9V3H8zM12,2H13V3H12zM13,2H14V3H13zM15,2H16V3H15zM16,2H17V3H16zM17,2H18V3H17zM18,2H19V3H18zM21,2H22V3H21zM24,2H25V3H24zM26,2H27V3H26zM28,2H29V3H28zM29,2H30V3H29zM30,2H31V3H30zM32,2H33V3H32zM0,3H1V4H0zM2,3H3V4H2zM3,3H4V4H3zM4,3H5V4H4zM6,3H7V4H6zM8,3H9V4H8zM14,3H15V4H14zM15,3H16V4H15zM16,3H17V4H16zM20,3H21V4H20zM22,3H23V4H22zM23,3H24V4H23zM24,3H25V4H24zM26,3H27V4H26zM28,3H29V4H28zM29,3H30V4H29zM30,3H31V4H30zM32,3H33V4H32zM0,4H1V5H0zM2,4H3V5H2zM3,4H4V5H3zM4,4H5V5H4zM6,4H7V5H6zM8,4H9V5H8zM11,4H12V5H11zM12,4H13V5H12zM15,4H16V5H15zM17,4H18V5H17zM18,4H19V5H18zM22,4H23V5H22zM23,4H24V5H23zM24,4H25V5H24zM26,4H27V5H26zM28,4H29V5H28zM29,4H30V5H29zM30,4H31V5H30zM32,4H33V5H32zM0,5H1V6H0zM6,5H7V6H6zM8,5H9V6H8zM9,5H10V6H9zM11,5H12V6H11zM14,5H15V6H14zM15,5H16V6H15zM16,5H17V6H16zM20,5H21V6H20zM22,5H23V6H22zM24,5H25V6H24zM26,5H27V6H26zM32,5H33V6H32zM0,6H1V7H0zM1,6H2V7H1zM2,6H3V7H2zM3,6H4V7H3zM4,6H5V7H4zM5,6H6V7H5zM6,6H7V7H6zM8,6H9V7H8zM10,6H11V7H10zM12,6H13V7H12zM14,6H15V7H14zM16,6H17V7H16zM18,6H19V7H18zM20,6H21V7H20zM22,6H23V7H22zM24,6H25V7H24zM26,6H27V7H26zM27,6H28V7H27zM28,6H29V7H28zM29,6H30V7H29zM30,6H31V7H30zM31,6H32V7H31zM32,6H33V7H32zM8,7H9V8H8zM9,7H10V8H9zM10,7H11V8H10zM12,7H13V8H12zM14,7H15V8H14zM15,7H16V8H15zM21,7H22V8H21zM22,7H23V8H22zM0,8H1V9H0zM2,8H3V9H2zM3,8H4V9H3zM4,8H5V9H4zM5,8H6V9H5zM6,8H7V9H6zM9,8H10V9H9zM10,8H11V9H10zM12,8H13V9H12zM13,8H14V9H13zM14,8H15V9H14zM15,8H16V9H15zM17,8H18V9H17zM22,8H23V9H22zM26,8H27V9H26zM27,8H28V9H27zM28,8H29V9H28zM29,8H30V9H29zM30,8H31V9H30zM0,9H1V10H0zM1,9H2V10H1zM2,9H3V10H2zM3,9H4V10H3zM4,9H5V10H4zM5,9H6V10H5zM7,9H8V10H7zM8,9H9V10H8zM9,9H10V10H9zM14,9H15V10H14zM16,9H17V10H16zM18,9H19V10H18zM19,9H20V10H19zM20,9H21V10H20zM21,9H22V10H21zM22,9H23V10H22zM23,9H24V10H23zM26,9H27V10H26zM27,9H28V10H27zM29,9H30V10H29zM30,9H31V10H30zM31,9H32V10H31zM32,9H33V10H32zM3,10H4V11H3zM4,10H5V11H4zM6,10H7V11H6zM7,10H8V11H7zM8,10H9V11H8zM15,10H16V11H15zM16,10H17V11H16zM18,10H19V11H18zM26,10H27V11H26zM28,10H29V11H28zM30,10H31V11H30zM0,11H1V12H0zM1,11H2V12H1zM2,11H3V12H2zM4,11H5V12H4zM5,11H6V12H5zM7,11H8V12H7zM9,11H10V12H9zM10,11H11V12H10zM14,11H15V12H14zM16,11H17V12H16zM21,11H22V12H21zM22,11H23V12H22zM24,11H25V12H24zM28,11H29V12H28zM29,11H30V12H29zM30,11H31V12H30zM31,11H32V12H31zM32,11H33V12H32zM1,12H2V13H1zM3,12H4V13H3zM4,12H5V13H4zM5,12H6V13H5zM6,12H7V13H6zM9,12H10V13H9zM10,12H11V13H10zM11,12H12V13H11zM12,12H13V13H12zM15,12H16V13H15zM18,12H19V13H18zM19,12H20V13H19zM22,12H23V13H22zM25,12H26V13H25zM27,12H28V13H27zM28,12H29V13H28zM29,12H30V13H29zM31,12H32V13H31zM32,12H33V13H32zM2,13H3V14H2zM7,13H8V14H7zM8,13H9V14H8zM11,13H12V14H11zM12,13H13V14H12zM14,13H15V14H14zM15,13H16V14H15zM16,13H17V14H16zM17,13H18V14H17zM20,13H21V14H20zM21,13H22V14H21zM23,13H24V14H23zM26,13H27V14H26zM29,13H30V14H29zM30,13H31V14H30zM31,13H32V14H31zM32,13H33V14H32zM0,14H1V15H0zM1,14H2V15H1zM2,14H3V15H2zM5,14H6V15H5zM6,14H7V15H6zM10,14H11V15H10zM13,14H14V15H13zM19,14H20V15H19zM21,14H22V15H21zM24,14H25V15H24zM25,14H26V15H25zM26,14H27V15H26zM28,14H29V15H28zM29,14H30V15H29zM31,14H32V15H31zM0,15H1V16H0zM3,15H4V16H3zM4,15H5V16H4zM7,15H8V16H7zM8,15H9V16H8zM9,15H10V16H9zM13,15H14V16H13zM14,15H15V16H14zM16,15H17V16H16zM19,15H20V16H19zM20,15H21V16H20zM21,15H22V16H21zM24,15H25V16H24zM25,15H26V16H25zM26,15H27V16H26zM27,15H28V16H27zM30,15H31V16H30zM0,16H1V17H0zM1,16H2V17H1zM3,16H4V17H3zM4,16H5V17H4zM5,16H6V17H5zM6,16H7V17H6zM7,16H8V17H7zM9,16H10V17H9zM10,16H11V17H10zM11,16H12V17H11zM14,16H15V17H14zM16,16H17V17H16zM17,16H18V17H17zM19,16H20V17H19zM22,16H23V17H22zM24,16H25V17H24zM25,16H26V17H25zM27,16H28V17H27zM28,16H29V17H28zM29,16H30V17H29zM32,16H33V17H32zM0,17H1V18H0zM1,17H2V18H1zM2,17H3V18H2zM9,17H10V18H9zM10,17H11V18H10zM13,17H14V18H13zM16,17H17V18H16zM17,17H18V18H17zM18,17H19V18H18zM19,17H20V18H19zM20,17H21V18H20zM22,17H23V18H22zM23,17H24V18H23zM25,17H26V18H25zM26,17H27V18H26zM27,17H28V18H27zM29,17H30V18H29zM30,17H31V18H30zM32,17H33V18H32zM0,18H1V19H0zM1,18H2V19H1zM2,18H3V19H2zM3,18H4V19H3zM4,18H5V19H4zM6,18H7V19H6zM8,18H9V19H8zM11,18H12V19H11zM14,18H15V19H14zM15,18H16V19H15zM16,18H17V19H16zM17,18H18V19H17zM20,18H21V19H20zM21,18H22V19H21zM24,18H25V19H24zM27,18H28V19H27zM28,18H29V19H28zM30,18H31V19H30zM31,18H32V19H31zM0,19H1V20H0zM2,19H3V20H2zM3,19H4V20H3zM4,19H5V20H4zM7,19H8V20H7zM10,19H11V20H10zM11,19H12V20H11zM12,19H13V20H12zM13,19H14V20H13zM17,19H18V20H17zM18,19H19V20H18zM20,19H21V20H20zM21,19H22V20H21zM22,19H23V20H22zM25,19H26V20H25zM27,19H28V20H27zM28,19H29V20H28zM29,19H30V20H29zM30,19H31V20H30zM31,19H32V20H31zM0,20H1V21H0zM2,20H3V21H2zM6,20H7V21H6zM7,20H8V21H7zM8,20H9V21H8zM9,20H10V21H9zM14,20H15V21H14zM15,20H16V21H15zM16,20H17V21H16zM22,20H23V21H22zM23,20H24V21H23zM25,20H26V21H25zM27,20H28V21H27zM28,20H29V21H28zM29,20H30V21H29zM31,20H32V21H31zM32,20H33V21H32zM0,21H1V22H0zM1,21H2V22H1zM3,21H4V22H3zM5,21H6V22H5zM7,21H8V22H7zM8,21H9V22H8zM9,21H10V22H9zM10,21H11V22H10zM11,21H12V22H11zM12,21H13V22H12zM13,21H14V22H13zM14,21H15V22H14zM15,21H16V22H15zM18,21H19V22H18zM21,21H22V22H21zM22,21H23V22H22zM23,21H24V22H23zM25,21H26V22H25zM26,21H27V22H26zM32,21H33V22H32zM0,22H1V23H0zM2,22H3V23H2zM3,22H4V23H3zM5,22H6V23H5zM6,22H7V23H6zM7,22H8V23H7zM8,22H9V23H8zM10,22H11V23H10zM11,22H12V23H11zM12,22H13V23H12zM14,22H15V23H14zM15,22H16V23H15zM16,22H17V23H16zM18,22H19V23H18zM20,22H21V23H20zM27,22H28V23H27zM28,22H29V23H28zM30,22H31V23H30zM31,22H32V23H31zM0,23H1V24H0zM2,23H3V24H2zM8,23H9V24H8zM9,23H10V24H9zM15,23H16V24H15zM19,23H20V24H19zM20,23H21V24H20zM21,23H22V24H21zM22,23H23V24H22zM23,23H24V24H23zM26,23H27V24H26zM28,23H29V24H28zM30,23H31V24H30zM32,23H33V24H32zM0,24H1V25H0zM4,24H5V25H4zM6,24H7V25H6zM9,24H10V25H9zM10,24H11V25H10zM11,24H12V25H11zM12,24H13V25H12zM15,24H16V25H15zM16,24H17V25H16zM17,24H18V25H17zM19,24H20V25H19zM20,24H21V25H20zM24,24H25V25H24zM25,24H26V25H25zM26,24H27V25H26zM27,24H28V25H27zM28,24H29V25H28zM29,24H30V25H29zM8,25H9V26H8zM9,25H10V26H9zM10,25H11V26H10zM16,25H17V26H16zM18,25H19V26H18zM19,25H20V26H19zM20,25H21V26H20zM21,25H22V26H21zM24,25H25V26H24zM28,25H29V26H28zM30,25H31V26H30zM32,25H33V26H32zM0,26H1V27H0zM1,26H2V27H1zM2,26H3V27H2zM3,26H4V27H3zM4,26H5V27H4zM5,26H6V27H5zM6,26H7V27H6zM9,26H10V27H9zM10,26H11V27H10zM12,26H13V27H12zM13,26H14V27H13zM14,26H15V27H14zM15,26H16V27H15zM18,26H19V27H18zM20,26H21V27H20zM21,26H22V27H21zM22,26H23V27H22zM23,26H24V27H23zM24,26H25V27H24zM26,26H27V27H26zM28,26H29V27H28zM30,26H31V27H30zM31,26H32V27H31zM0,27H1V28H0zM6,27H7V28H6zM8,27H9V28H8zM9,27H10V28H9zM11,27H12V28H11zM12,27H13V28H12zM14,27H15V28H14zM16,27H17V28H16zM20,27H21V28H20zM21,27H22V28H21zM23,27H24V28H23zM24,27H25V28H24zM28,27H29V28H28zM29,27H30V28H29zM30,27H31V28H30zM0,28H1V29H0zM2,28H3V29H2zM3,28H4V29H3zM4,28H5V29H4zM6,28H7V29H6zM8,28H9V29H8zM9,28H10V29H9zM10,28H11V29H10zM18,28H19V29H18zM19,28H20V29H19zM22,28H23V29H22zM24,28H25V29H24zM25,28H26V29H25zM26,28H27V29H26zM27,28H28V29H27zM28,28H29V29H28zM29,28H30V29H29zM31,28H32V29H31zM0,29H1V30H0zM2,29H3V30H2zM3,29H4V30H3zM4,29H5V30H4zM6,29H7V30H6zM8,29H9V30H8zM10,29H11V30H10zM13,29H14V30H13zM15,29H16V30H15zM16,29H17V30H16zM19,29H20V30H19zM23,29H24V30H23zM24,29H25V30H24zM25,29H26V30H25zM28,29H29V30H28zM29,29H30V30H29zM30,29H31V30H30zM31,29H32V30H31zM32,29H33V30H32zM0,30H1V31H0zM2,30H3V31H2zM3,30H4V31H3zM4,30H5V31H4zM6,30H7V31H6zM8,30H9V31H8zM9,30H10V31H9zM20,30H21V31H20zM21,30H22V31H21zM22,30H23V31H22zM23,30H24V31H23zM24,30H25V31H24zM26,30H27V31H26zM27,30H28V31H27zM0,31H1V32H0zM6,31H7V32H6zM10,31H11V32H10zM11,31H12V32H11zM12,31H13V32H12zM16,31H17V32H16zM18,31H19V32H18zM20,31H21V32H20zM21,31H22V32H21zM22,31H23V32H22zM25,31H26V32H25zM28,31H29V32H28zM30,31H31V32H30zM0,32H1V33H0zM1,32H2V33H1zM2,32H3V33H2zM3,32H4V33H3zM4,32H5V33H4zM5,32H6V33H5zM6,32H7V33H6zM8,32H9V33H8zM9,32H10V33H9zM10,32H11V33H10zM12,32H13V33H12zM14,32H15V33H14zM17,32H18V33H17zM18,32H19V33H18zM22,32H23V33H22zM23,32H24V33H23zM24,32H25V33H24zM27,32H28V33H27zM31,32H32V33H31z"/></svg>
+            <div class="tag__txt"><span class="tag__brand"><img src="favicon.svg" alt="" width="16" height="16">RelayOps</span><b>Centrifugal pump P-101</b><span>Utility plant · Critical asset</span><span class="mono">Scan to open history</span></div>
+          </div>
+        </div>
+        <div class="span-6 start-7 faq">
+          <div class="faq__item"><h3>Who is RelayOps for?</h3><p>Small teams that maintain pumps, compressors, conveyors and air handlers.</p></div>
+          <div class="faq__item"><h3>How do I get into the app?</h3><p>It is invite only. The owner adds you, then you sign in with ChatGPT.</p></div>
+          <div class="faq__item"><h3>Does it predict when equipment will fail?</h3><p>Not yet. App alerts are threshold rules. The remaining-life model above is not wired into the app.</p></div>
+          <div class="faq__item"><h3>Where is my data kept?</h3><p>In a SQL database scoped to your workspace. Membership is checked on every read and write.</p></div>
+          <div class="faq__item"><h3>Can I export my records?</h3><p>Yes. Reports export to CSV and the workspace downloads as JSON.</p></div>
+          <div class="faq__item"><h3>Is the code open?</h3><p>Yes. The app and the model are public on GitHub under the MIT licence.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Run your next repair in RelayOps</h2>
+        <p class="t-small muted">Invite only. Sign in with ChatGPT once the owner has added you.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="https://relayops-muhammad.sweetmo786.chatgpt.site/">Open RelayOps<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><img class="logo-tile" src="favicon.svg" alt="" width="24" height="24">RelayOps</a>
+          <p class="footer__lede">Work orders, equipment and condition alerts for maintenance teams.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#workflow">Workflow</a></li><li><a href="#product">Workspace</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Model</h3><ul><li><a href="#score">Live model</a></li><li><a href="#results">Results</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/MuhammadB786/RelayOps">App repository</a></li><li><a href="https://github.com/MuhammadB786/relayops-intelligence">ML repository</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Help</h3><ul><li><a href="#questions">Questions</a></li><li><a href="https://relayops-ml.vercel.app/docs">API docs</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Muhammad Mustafa · MIT licence</span>
+        <span>Engine data: NASA C-MAPSS turbofan degradation dataset</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script src="score.js" defer></script>
+</body>
+</html>
