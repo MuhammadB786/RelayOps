@@ -1,10 +1,11 @@
-import { env } from "cloudflare:workers";
 import { generateDraft } from "@/lib/ai-draft";
-const aiEnv = env as typeof env & {
-  OPENAI_API_KEY?: string;
-  OPENAI_MODEL?: string;
+import { getUser } from "@/lib/auth";
+import { db as database } from "@/lib/db";
+const aiEnv = {
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  OPENAI_MODEL: process.env.OPENAI_MODEL,
 };
-import { getChatGPTUser } from "../../chatgpt-auth";
+const storageEnabled = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
 import {
   schemas,
   authorize,
@@ -29,12 +30,11 @@ const json = (x: unknown, status = 200) =>
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 function db() {
-  if (!env.DB) throw new Error("Database is not configured.");
-  return env.DB;
+  return database;
 }
 async function membership(workspace: string, user: string) {
   return db()
-    .prepare("SELECT * FROM members WHERE workspace=? AND user=?")
+    .prepare("SELECT * FROM members WHERE workspace=? AND user_id=?")
     .bind(workspace, user)
     .first<{ role: Role; name: string; email: string }>();
 }
@@ -67,12 +67,12 @@ function insert(
   const time = now();
   return db()
     .prepare(
-      `INSERT ${ignore ? 'OR IGNORE ' : ''}INTO records(id,workspace,kind,data,version,created,updated) VALUES(?,?,?,?,1,?,?)`,
+      `INSERT INTO records(id,workspace,kind,data,version,created,updated) VALUES(?,?,?,?,1,?,?)${ignore ? " ON CONFLICT DO NOTHING" : ""}`,
     )
     .bind(recordId, workspace, kind, JSON.stringify(data), time, time);
 }
 async function context(req: Request) {
-  const user = await getChatGPTUser();
+  const user = await getUser();
   if (!user) throw new Error("Unauthorized");
   const workspace = new URL(req.url).searchParams.get("workspace");
   if (!workspace) throw new Error("Workspace required.");
@@ -104,12 +104,12 @@ function fail(e: unknown) {
 }
 export async function GET(req: Request) {
   try {
-    const user = await getChatGPTUser();
+    const user = await getUser();
     if (!user) return json({ user: null, workspaces: [] });
     const workspaces = (
       await db()
         .prepare(
-          "SELECT w.*,m.role FROM workspaces w JOIN members m ON m.workspace=w.id WHERE m.user=? ORDER BY w.created",
+          "SELECT w.*,m.role FROM workspaces w JOIN members m ON m.workspace=w.id WHERE m.user_id=? ORDER BY w.created",
         )
         .bind(user.userId)
         .all()
@@ -127,7 +127,7 @@ export async function GET(req: Request) {
         .all(),
       db()
         .prepare(
-          "SELECT id,user,email,name,role FROM members WHERE workspace=?",
+          'SELECT id,user_id AS "user",email,name,role FROM members WHERE workspace=?',
         )
         .bind(workspace)
         .all(),
@@ -154,7 +154,7 @@ export async function GET(req: Request) {
       members: ms.results,
       events: es.results,
       invites: ["owner", "manager"].includes(member.role) ? iv.results : [],
-      capabilities: { ai: !!aiEnv.OPENAI_API_KEY, storage: !!env.BUCKET },
+      capabilities: { ai: !!aiEnv.OPENAI_API_KEY, storage: storageEnabled },
     });
   } catch (e) {
     return fail(e);
@@ -170,7 +170,7 @@ export async function POST(req: Request) {
     if (Number(req.headers.get("content-length") || 0) > 2_000_000)
       return json({ error: "Request too large" }, 413);
     const b = (await req.json()) as Record<string, any>;
-    const user = await getChatGPTUser();
+    const user = await getUser();
     if (!user) return json({ error: "Unauthorized" }, 401);
     if (b.action === "createWorkspace") {
       const name = z.string().trim().min(2).max(100).parse(b.name);
@@ -181,7 +181,7 @@ export async function POST(req: Request) {
           .bind(w, name, now()),
         db()
           .prepare(
-            "INSERT INTO members(id,workspace,user,email,name,role) VALUES(?,?,?,?,?,?)",
+            "INSERT INTO members(id,workspace,user_id,email,name,role) VALUES(?,?,?,?,?,?)",
           )
           .bind(id(), w, user.userId, user.email, user.displayName, "owner"),
         audit(w, user.displayName, "Workspace created", w, name),
@@ -203,7 +203,7 @@ export async function POST(req: Request) {
       await db().batch([
         db()
           .prepare(
-            "INSERT OR IGNORE INTO members(id,workspace,user,email,name,role) VALUES(?,?,?,?,?,?)",
+            "INSERT INTO members(id,workspace,user_id,email,name,role) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",
           )
           .bind(
             id(),
@@ -319,7 +319,7 @@ export async function POST(req: Request) {
         const readingId = 'reading-'+await hash([sid,data]);
         const time=now();
         statements.push(
-          db().prepare("INSERT INTO records(id,workspace,kind,data,version,created,updated) VALUES(?,?,'sensor',?,1,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,version=records.version+1,updated=excluded.updated WHERE json_extract(excluded.data,'$.recorded')>json_extract(records.data,'$.recorded')").bind(sid,workspace,JSON.stringify(data),time,time),
+          db().prepare("INSERT INTO records(id,workspace,kind,data,version,created,updated) VALUES(?,?,'sensor',?,1,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,version=records.version+1,updated=excluded.updated WHERE (excluded.data::jsonb->>'recorded')>(records.data::jsonb->>'recorded')").bind(sid,workspace,JSON.stringify(data),time,time),
           insert(workspace, "reading", { ...data, sensorId: sid },readingId,true),
         );
       }
@@ -346,7 +346,7 @@ export async function POST(req: Request) {
       if (r.kind === "asset") {
         const related = await db()
           .prepare(
-            "SELECT id FROM records WHERE workspace=? AND json_extract(data,'$.assetId')=? LIMIT 1",
+            "SELECT id FROM records WHERE workspace=? AND data::jsonb->>'assetId'=? LIMIT 1",
           )
           .bind(workspace, r.id)
           .first();
@@ -408,7 +408,7 @@ export async function POST(req: Request) {
         throw new Error("The workspace owner role cannot be changed.");
       await db().batch([
         db()
-          .prepare("UPDATE members SET role=? WHERE workspace=? AND user=?")
+          .prepare("UPDATE members SET role=? WHERE workspace=? AND user_id=?")
           .bind(role, workspace, b.user),
         audit(workspace, actor, "Role changed", b.user, role),
       ]);
@@ -500,7 +500,7 @@ export async function POST(req: Request) {
         .parse(b.scenario);
       const sr = await db()
         .prepare(
-          "SELECT * FROM records WHERE workspace=? AND kind='sensor' AND json_extract(data,'$.assetId')=? AND json_extract(data,'$.source')='Simulation' LIMIT 1",
+          "SELECT * FROM records WHERE workspace=? AND kind='sensor' AND data::jsonb->>'assetId'=? AND data::jsonb->>'source'='Simulation' LIMIT 1",
         )
         .bind(workspace, b.assetId)
         .first<any>();
@@ -561,7 +561,7 @@ export async function POST(req: Request) {
     if (b.action === "seed") {
       if (!manager) throw new Error("Forbidden");
       const count = await db()
-        .prepare("SELECT COUNT(*) AS n FROM records WHERE workspace=?")
+        .prepare("SELECT COUNT(*)::int AS n FROM records WHERE workspace=?")
         .bind(workspace)
         .first<{ n: number }>();
       if (count?.n)
