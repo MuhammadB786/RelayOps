@@ -2,16 +2,32 @@ import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-// Liveness plus a database round trip. Returns no data.
+// Liveness: a database round trip and whether GitHub sign-in is enabled.
+// Returns no workspace data.
 export async function GET() {
+  let database = "ok";
   try {
     await db.prepare("SELECT 1").first();
-    return Response.json({ status: "ok", database: "ok" });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "unknown";
-    return Response.json(
-      { status: "degraded", database: message.slice(0, 120) },
-      { status: 503 },
-    );
+    database = (e instanceof Error ? e.message : "unknown").slice(0, 120);
   }
+  let github = false;
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (url && key) {
+      const r = await fetch(url + "/auth/v1/settings", {
+        headers: { apikey: key },
+        cache: "no-store",
+      });
+      github = !!(await r.json())?.external?.github;
+    }
+  } catch {
+    github = false;
+  }
+  const ok = database === "ok" && github;
+  return Response.json(
+    { status: ok ? "ok" : "degraded", database, githubSignIn: github },
+    { status: ok ? 200 : 503 },
+  );
 }
