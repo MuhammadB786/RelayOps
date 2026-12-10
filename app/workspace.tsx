@@ -676,8 +676,7 @@ export default function Workspace() {
           </p>
           <a
             className="btn primary"
-            target="_top"
-            href="/signin-with-chatgpt?return_to=/"
+            href="/auth/signin?return_to=/"
           >
             Open your workspace <ArrowRight size={18} />
           </a>
@@ -2083,13 +2082,11 @@ export default function Workspace() {
                   >
                     <Users size={16} /> Join another workspace
                   </button>
-                  <a
-                    className="btn"
-                    href="/signout-with-chatgpt?return_to=/"
-                    target="_top"
-                  >
-                    <LogOut size={16} /> Sign out
-                  </a>
+                  <form method="post" action="/auth/signout">
+                    <button className="btn" type="submit">
+                      <LogOut size={16} /> Sign out
+                    </button>
+                  </form>
                 </div>
                 <p className="footnote">
                   The snapshot includes record metadata and activity. Download

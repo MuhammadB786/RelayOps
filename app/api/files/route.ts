@@ -1,15 +1,17 @@
-import { env } from "cloudflare:workers";
-import { getChatGPTUser } from "../../chatgpt-auth";
+import { getUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { supabaseServer } from "@/lib/supabase/server";
+const BUCKET = "files";
 export const dynamic = "force-dynamic";
 const reply = (error: string, status: number) =>
   Response.json({ error }, { status });
 async function access(req: Request) {
-  const user = await getChatGPTUser();
+  const user = await getUser();
   if (!user) return null;
   const workspace = new URL(req.url).searchParams.get("workspace");
-  if (!workspace || !env.DB) return null;
-  const member = await env.DB.prepare(
-    "SELECT role FROM members WHERE workspace=? AND user=?",
+  if (!workspace) return null;
+  const member = await db.prepare(
+    "SELECT role FROM members WHERE workspace=? AND user_id=?",
   )
     .bind(workspace, user.userId)
     .first<{ role: string }>();
@@ -19,14 +21,16 @@ export async function GET(req: Request) {
   const c = await access(req);
   if (!c) return reply("Forbidden", 403);
   const key = new URL(req.url).searchParams.get("key");
-  if (!key?.startsWith(c.workspace + "/") || !env.BUCKET)
+  if (!key?.startsWith(c.workspace + "/") || key.includes(".."))
     return reply("Not found", 404);
-  const object = await env.BUCKET.get(key);
-  if (!object) return reply("Not found", 404);
-  return new Response(object.body, {
+  const supabase = await supabaseServer();
+  const { data: object, error } = await supabase.storage
+    .from(BUCKET)
+    .download(key);
+  if (error || !object) return reply("Not found", 404);
+  return new Response(object.stream(), {
     headers: {
-      "Content-Type":
-        object.httpMetadata?.contentType || "application/octet-stream",
+      "Content-Type": object.type || "application/octet-stream",
       "Content-Disposition":
         'attachment; filename="' +
         encodeURIComponent(key.split("/").pop() || "attachment") +
@@ -44,7 +48,6 @@ export async function POST(req: Request) {
     return reply("Forbidden", 403);
   const c = await access(req);
   if (!c || c.role === "viewer") return reply("Forbidden", 403);
-  if (!env.BUCKET || !env.DB) return reply("File storage unavailable", 503);
   if (Number(req.headers.get("content-length") || 0) > 6 * 1024 * 1024)
     return reply("Maximum file size is 5 MB", 413);
   const form = await req.formData();
@@ -62,7 +65,7 @@ export async function POST(req: Request) {
     ].includes(file.type)
   )
     return reply("Use JPEG, PNG, WebP, PDF or plain text", 400);
-  const r = await env.DB.prepare(
+  const r = await db.prepare(
     "SELECT kind,data FROM records WHERE id=? AND workspace=?",
   )
     .bind(target, c.workspace)
@@ -75,14 +78,16 @@ export async function POST(req: Request) {
     return reply("Only upload evidence to your assigned work", 403);
   const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
   const key = c.workspace + "/" + crypto.randomUUID() + "/" + safe;
-  await env.BUCKET.put(key, await file.arrayBuffer(), {
-    httpMetadata: { contentType: file.type },
-  });
+  const supabase = await supabaseServer();
+  const upload = await supabase.storage
+    .from(BUCKET)
+    .upload(key, await file.arrayBuffer(), { contentType: file.type });
+  if (upload.error) return reply("Could not store the file", 502);
   const id = crypto.randomUUID(),
     time = new Date().toISOString();
   try {
-    await env.DB.batch([
-      env.DB.prepare(
+    await db.batch([
+      db.prepare(
         "INSERT INTO records(id,workspace,kind,data,version,created,updated) VALUES(?,?,?,?,1,?,?)",
       ).bind(
         id,
@@ -98,7 +103,7 @@ export async function POST(req: Request) {
         time,
         time,
       ),
-      env.DB.prepare(
+      db.prepare(
         "INSERT INTO events(id,workspace,actor,action,target,detail,created) VALUES(?,?,?,?,?,?,?)",
       ).bind(
         crypto.randomUUID(),
@@ -111,7 +116,7 @@ export async function POST(req: Request) {
       ),
     ]);
   } catch {
-    await env.BUCKET.delete(key);
+    await supabase.storage.from(BUCKET).remove([key]);
     return reply("Could not save attachment metadata", 500);
   }
   return Response.json({ id, key });

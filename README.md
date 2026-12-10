@@ -1,8 +1,8 @@
 # RelayOps — Maintenance & Reliability
 
-**[Open RelayOps](https://relayops-muhammad.sweetmo786.chatgpt.site/)** · private application · ChatGPT sign-in required
+**[Open RelayOps](https://relayops-app.vercel.app)** · sign in with GitHub · invite-only workspaces
 
-This repository now contains RelayOps. The former GitHub Pages demo redirects to the hosted application because shared SQL storage, authentication, and file uploads require a backend.
+RelayOps runs on Vercel (Next.js) with Supabase for sign-in, the Postgres database and file storage, all on free tiers.
 
 RelayOps turns an equipment issue into assigned work, documented completion, and a verified repair. It is the full-stack successor to [SmartMaint AI](https://github.com/MuhammadB786/smartmaint-ai/tree/508b408328fb1849764c16af0645d10ee580a940), originally a single-file systems-analysis prototype.
 
@@ -55,30 +55,36 @@ The model lab presents a synthetic-data benchmark, not a validated production fa
 
 ## Architecture
 
-React 19 and TypeScript → authenticated Vinext route handlers → Cloudflare D1 SQL and R2 file storage. The Sites hosting integration provisions storage and handles sign-in. No private credential enters the browser bundle. Zod validates incoming records and AI-generated drafts. SQL migrations and schema definitions are committed.
+React 19 and TypeScript → authenticated Next.js route handlers on Vercel → Supabase Postgres (through the Supavisor transaction pooler) and Supabase Storage. Sign-in is Supabase Auth with GitHub, so every account has a verified email; invitations are bound to that email. No private credential enters the browser bundle. Zod validates incoming records and AI-generated drafts. SQL migrations are committed under `supabase/migrations/`.
 
 Records are scoped to a workspace; membership is checked before each read or write. Record versions prevent lost updates. A unique partial index prevents multiple open orders for a given source. Work-order history is retained rather than deleted.
 
-The host uses a TypeScript server and managed SQLite rather than the earlier proposed separate Python/PostgreSQL deployment. That keeps authentication, storage and the application deployable together. The original prototype remains available in Git history; its systems-analysis documents are retained under `docs/`.
+Server routes connect as a dedicated `relayops_app` Postgres role. The tables have row-level security on and no grants to the public `anon` and `authenticated` roles, so the Supabase Data API cannot read them. Attachments live in a private `files` bucket; uploads and downloads use the signed-in user's session, and Storage policies check workspace membership again (viewers can read but not upload).
+
+`lib/db.ts` is a small D1-shaped wrapper over Postgres (`prepare/bind/first/all/run`, and `batch()` as one transaction), which kept the route logic unchanged when the app moved off Cloudflare D1.
 
 ## Develop
 
-Requires Node.js 22.13 or later (Node 25 is used for direct TypeScript tests).
+Requires Node.js 22.13 or later.
 
 ```sh
 npm ci
-npm run build
+cp .env.example .env.local   # fill in the values
+npm run dev
 ```
 
-Apply each pending migration once, in order, to the LOCAL database:
+Environment variables:
 
-```sh
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_lumpy_lionheart.sql
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_last_surge.sql
-npm run dev -- --port 5180
-```
+| Name | Where | Value |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | all | `https://<project-ref>.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | all | the project's publishable key |
+| `DATABASE_URL` | server only | `postgresql://relayops_app.<project-ref>:<password>@<pooler-host>:6543/postgres` (pooler host from Supabase → Connect → Transaction pooler) |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | server only, optional | enables **Draft with AI** |
 
-Open the printed loopback URL. Development sign-in uses the starter's fixed local test identity. Hosted authentication is supplied by Sites; development mock authentication is excluded from production.
+Database setup: run the files in `supabase/migrations/` in order (Supabase SQL editor or `supabase db push`), then set the `relayops_app` password with `alter role relayops_app password '...'`. In Supabase Auth, enable the GitHub provider (callback `https://<project-ref>.supabase.co/auth/v1/callback`) and add your site URL and `<site>/auth/callback` to the redirect allow list.
+
+`GET /api/health` reports whether the database answers and whether GitHub sign-in is enabled.
 
 Create a workspace, then choose **Load sample workspace** to explore six sample assets. Sample records and simulated readings are labeled. A normal new workspace starts empty.
 
@@ -87,12 +93,9 @@ Create a workspace, then choose **Load sample workspace** to explore six sample 
 ```sh
 npm run typecheck
 npm test
-npm run test:api
 ```
 
-The API integration script uses the loopback development server and creates a uniquely named LOCAL test workspace. It verifies auth rejection, tenant isolation, lifecycle rules, evidence requirements, optimistic concurrency, alert deduplication, recovery semantics, foreign-reference rejection, CSV validation, manual retrieval, R2 upload/download, and activity persistence. Do not target a live deployment with the test script.
-
-Unit tests cover permission boundaries, state transitions, sensor states, CSV quoting and formula safety, AI-provider output handling using mocked responses, SQL migration invariants, and benchmark artifact integrity.
+Unit tests cover permission boundaries, state transitions, sensor states, CSV quoting and formula safety, AI-provider output handling using mocked responses, the Postgres placeholder translation, and benchmark artifact integrity.
 
 ## Trained model and evaluation
 
@@ -108,13 +111,14 @@ The classifier does not estimate remaining useful life, predict a future failure
 
 ## Optional generative drafting
 
-Hosted secret names: `OPENAI_API_KEY`, optional `OPENAI_MODEL` (default `gpt-5-mini`). Configure them through the secure Sites runtime-secret workflow, never in source or the hosting manifest. Local development can use ignored `.dev.vars` with the equivalent names, after explicit secret destination confirmation. Do not copy credentials into chat, docs, commits or client code.
+Secret names: `OPENAI_API_KEY`, optional `OPENAI_MODEL` (default `gpt-5-mini`). Set them as Vercel environment variables (or in an ignored `.env.local` for local development), never in source. They are not set on the free deployment, so the button is hidden there. Do not copy credentials into chat, docs, commits or client code.
 
 The UI offers **Draft with AI** only when a key is configured. It sends only the entered notes to OpenAI, with response storage disabled. Generated details are validated and remain an unsaved draft requiring human review. The labeled rules-based assistant remains separately available. Provider-contract tests are mocked; a successful live request must be verified separately once credentials are provisioned.
 
 ## Operating limits and remaining external setup
 
-- The Site is private by default. Application invitation codes do not independently grant access through the hosting platform; teammates also need Site access granted by the owner.
+- Anyone with a GitHub account can sign in and create their own workspace. Existing workspaces are reachable only through an invitation code sent to the invitee's GitHub email.
+- Supabase free projects pause after a week without activity; restore from the Supabase dashboard.
 - Preventive work is generated on demand. Unattended scheduling and real device/MQTT ingestion require a configured scheduler/device integration; playback is browser-driven test behavior.
 - No automatic email invitation or notification service is connected; invitation codes are created for the owner to share.
 - Knowledge search indexes supplied text, not OCR of attached PDFs.
